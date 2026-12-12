@@ -24,22 +24,26 @@ class MergeError(Exception):
         super().__init__(message)
 
 
-def _load_live(session: Session, tag_id: uuid.UUID) -> TaxonomyTag | None:
+def _load_live(session: Session, tag_id: uuid.UUID, for_update: bool = False):
     stmt = select(TaxonomyTag).where(
         TaxonomyTag.id == tag_id, TaxonomyTag.deleted_at.is_(None)
     )
+    if for_update:
+        stmt = stmt.with_for_update()
     return session.execute(stmt).scalar_one_or_none()
 
 
 def validate_merge(session: Session, source_id: uuid.UUID, into_id: uuid.UUID) -> tuple[
     TaxonomyTag, TaxonomyTag
 ]:
-    """Validate before any state change. Called before opening the merge
-    transaction semantics (single SELECT pass; no writes here)."""
-    source = _load_live(session, source_id)
+    """Validate before any state change. Both rows are locked FOR UPDATE so
+    concurrent merges touching the same tags serialize here — the alias append
+    and reference migration therefore cannot race with another transaction on
+    the same rows (READ COMMITTED; the row locks are held until commit)."""
+    source = _load_live(session, source_id, for_update=True)
     if source is None:
         raise MergeError(404, "source tag not found")
-    target = _load_live(session, into_id)
+    target = _load_live(session, into_id, for_update=True)
     if target is None:
         raise MergeError(404, "target tag not found")
     if source.id == target.id:
@@ -61,7 +65,9 @@ def validate_merge(session: Session, source_id: uuid.UUID, into_id: uuid.UUID) -
 
 def append_alias(target: TaxonomyTag, source: TaxonomyTag) -> bool:
     """Append the source tag's name to the target's aliases. Idempotent: a name
-    already present in the target's aliases is skipped (returns False)."""
+    already present in the target's aliases is skipped (returns False). The
+    caller holds a FOR UPDATE row lock on the target (see validate_merge), so
+    concurrent merges cannot duplicate the alias between read and write."""
     aliases = list(target.aliases or [])
     if source.name in aliases:
         return False

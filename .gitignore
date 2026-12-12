@@ -2,3 +2,4 @@ __pycache__/
 .pytest_cache/
 evidence/submit_*.py
 solution_text.txt
+*.precheck_bak_*.docx

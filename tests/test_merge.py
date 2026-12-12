@@ -84,6 +84,8 @@ def test_alias_append_idempotent(authed_client, migrated_engine):
     aliases = fetch_all(migrated_engine, "SELECT aliases FROM taxonomy_tag WHERE id=:id",
                         {"id": str(target)})[0][0]
     assert aliases.count("源标签（虚构）") == 1
+    # No duplicate entries in the target alias list after merge (uniqueness).
+    assert len(aliases) == len(set(aliases))
 
 
 def body_alias_updated(resp) -> bool:

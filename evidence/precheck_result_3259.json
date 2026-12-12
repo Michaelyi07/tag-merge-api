@@ -1,0 +1,27 @@
+{
+  "ts": "2026-12-12T05:55:02+00:00",
+  "http": 200,
+  "raw": {
+    "success": true,
+    "data": {
+      "would_pass": false,
+      "defects": [
+        {
+          "check": "critic:safety",
+          "verdict": "fail",
+          "detail": "The solution is missing a critical safety check for the idempotent alias append; it relies on a database unique index on reference tables for deduplication but the alias list is stored as a JSON array without enforcing uniqueness or preventing race conditions if the transaction is not strictly isolated, potentially leading to data inconsistency or injection-like behavior if the alias list is manip"
+        }
+      ],
+      "critic": {
+        "passed": false,
+        "score": 6,
+        "blocked_by": [
+          "safety"
+        ],
+        "reason": "blocked by lens(es): safety"
+      },
+      "note": "dry-run only — nothing was submitted; the formal review may still differ"
+    },
+    "error": null
+  }
+}
