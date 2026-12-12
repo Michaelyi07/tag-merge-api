@@ -42,15 +42,17 @@ tests/test_validation.py::test_openapi_documents_merge_endpoint PASSED    [100%]
 
 ### 2. 实机冒烟（uvicorn 真实启动 + SQL 复核 + 重试 409）
 
+以下摘录为交付当日一次运行；uuid 前缀每次运行不同，409 detail 的 merged_into_id 全量值见 evidence 原始输出。
+
 ```text
 $ <venv-python> tools/smoke_check.py
-POST /api/taxonomy/tags/b1831c82.../merge -> 200
+POST /api/taxonomy/tags/<uuid>/merge -> 200
   references: {'enterprise': {'migrated': 0, 'deduplicated': 1}, 'sd_entry': {'migrated': 0, 'deduplicated': 1},
                'capability_card': {'migrated': 1, 'deduplicated': 0}, 'event': {'migrated': 1, 'deduplicated': 0}}
   aliases_updated=True
   psql check: references left on source = 0
   psql check: duplicate (object, tag) pairs = 0
-POST same merge again -> 409 {'detail': 'source tag already merged (merged_into_id=…)'}
+POST same merge again -> 409 {'detail': 'source tag already merged (merged_into_id=<uuid>)'}
 SMOKE PASS
 ```
 

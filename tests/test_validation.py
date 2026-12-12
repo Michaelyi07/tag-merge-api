@@ -34,7 +34,7 @@ def test_unknown_ids_404(authed_client, migrated_engine):
     assert r2.status_code == 404 and "target" in r2.json()["detail"]
 
 
-def test_self_merge_400(authed_client, migrated_engine):
+def test_self_merge_409(authed_client, migrated_engine):
     d = seed_dict(migrated_engine, "industry")
     tag = seed_tag(migrated_engine, d, "s1", "自合并（虚构）")
     resp = authed_client.post(f"/api/taxonomy/tags/{tag}/merge", json={"into_id": str(tag)})
