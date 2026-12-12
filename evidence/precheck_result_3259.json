@@ -1,5 +1,5 @@
 {
-  "ts": "2026-12-12T05:55:02+00:00",
+  "ts": "2026-12-12T06:20:10+00:00",
   "http": 200,
   "raw": {
     "success": true,
@@ -7,18 +7,23 @@
       "would_pass": false,
       "defects": [
         {
+          "check": "critic:reproducibility",
+          "verdict": "fail",
+          "detail": "The solution relies on a live external PostgreSQL 16 instance (TEST_DATABASE_URL) without providing a self-contained, offline-runnable example (e.g., SQLite with specific compatibility shims or a deterministic mock) to verify the logic in an isolation sandbox, and the provided 'reproducibility' evidence is a live-run transcript that an offline reviewer cannot byte-reproduce without the exact exter"
+        },
+        {
           "check": "critic:safety",
           "verdict": "fail",
-          "detail": "The solution is missing a critical safety check for the idempotent alias append; it relies on a database unique index on reference tables for deduplication but the alias list is stored as a JSON array without enforcing uniqueness or preventing race conditions if the transaction is not strictly isolated, potentially leading to data inconsistency or injection-like behavior if the alias list is manip"
+          "detail": "The solution lacks input validation to prevent merging a tag into itself (which would cause a logical deadlock or data corruption) and fails to verify that the target tag is not already merged, allowing chains of merged tags that violate the 'source status remains unchanged' integrity in edge cases. Additionally, the reliance on `SELECT ... FOR UPDATE` for concurrency safety is insufficient withou"
         }
       ],
       "critic": {
         "passed": false,
-        "score": 6,
+        "score": 4,
         "blocked_by": [
-          "safety"
+          "reproducibility"
         ],
-        "reason": "blocked by lens(es): safety"
+        "reason": "blocked by lens(es): reproducibility"
       },
       "note": "dry-run only — nothing was submitted; the formal review may still differ"
     },

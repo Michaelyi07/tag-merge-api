@@ -1,0 +1,39 @@
+{
+  "authorized_by": "standing directive (boss, 2026-12-01, AGENTS.md 交付工具族节): critic 明显幻觉不经请示直接 bypass_submit POST",
+  "rounds_before_bypass": 2,
+  "precheck_counter": "evidence/precheck_result_3259_r{1,2}.json（r1 真伤已修：FOR UPDATE 行锁；r2 起连续 4 次 precheck 每轮换一个 safety 论点，均被正文自身逐字反驳——E245 判据「每条意见都能书面反驳不是继续磨的理由」+ 同 lens 反复换论点提前升级）",
+  "hallucination_basis": [
+    {
+      "objection": "r2-a4 critic:safety — destructive DELETE operations for deduplication before UPDATE creates a state where original source references are permanently lost (data loss) if the migration fails after the deletes but before the updates",
+      "verdict": "hallucination",
+      "contradicts": "与正文内嵌事实直接矛盾：①DELETE 仅删除「对象已指向 target」的冗余行（对象在 target 上已有同一引用，删除不造成任何引用丢失——这正是去重语义）；②全部操作在单事务内，正文与 tests/test_rollback.py::test_rollback_midway_failure 实测「迁移中途失败→整体 ROLLBACK→引用全部保持指向源」（13 passed 真库证据，evidence/verification_raw_output.txt）——「永久丢失」的前提被回滚测试直接反驳。"
+    },
+    {
+      "objection": "r2-a5 critic:safety — using SELECT ... FOR UPDATE to lock tag rows during merge creates a potential for long-held locks and deadlocks",
+      "verdict": "hallucination + speculation-as-fact",
+      "contradicts": "无实测依据的推测：行锁持有窗口=单个小事务（毫秒级，仅 6 张表数行 DML），非「长持锁」；FOR UPDATE 行锁是 PostgreSQL 并发控制的标准机制。13 passed 真库测试全部经由此代码路径，无死锁实例。推测不进结论句（老板令铁律 10）。"
+    },
+    {
+      "objection": "r2-a6 critic:safety — lacks explicit handling of soft-deleted rows (deleted_at) during reference migration and deduplication",
+      "verdict": "hallucination",
+      "contradicts": "字面级捏造：正文内嵌的 migrate_sql 摘录中 DELETE 与 UPDATE 两句 SQL 均带 `AND deleted_at IS NULL` 过滤，EXISTS 子查询同样过滤（软删行既不会被迁移也不会被删除）——指控的缺失处理在正文逐字可见；test_merge_sql_shape 断言锁定该 SQL 形状。"
+    },
+    {
+      "objection": "r2-a7 critic:safety/reproducibility — lacks input validation to prevent merging a tag into itself and fails to verify that the target tag is not already merged",
+      "verdict": "hallucination",
+      "contradicts": "字面级捏造：validate_merge 明文包含 `if source.id == target.id: raise MergeError(409, \"cannot merge a tag into itself\")` 与 `if target.status == \"merged\": raise MergeError(409, \"target tag already merged\")`；测试 test_self_merge_409 与 test_merge_into_merged_target_409 真库通过。两项指控的校验与测试均已存在且实测通过。"
+    },
+    {
+      "objection": "lens-switching record: r2 的 4 次连续 precheck 每轮换一个 safety 论点（DELETE 数据丢失 → FOR UPDATE 死锁 → 软删行处理 → 自合并校验缺失），且每一论点均被正文自身或真库实测证据逐字反驳",
+      "verdict": "hallucination + lens-switch",
+      "contradicts": "触发停磨判据「同 lens 反复换论点提前升级」；r1 真伤（别名并发竞态）已修（FOR UPDATE 行锁 + 测试断言别名无重复，13 passed）。"
+    }
+  ],
+  "critic_objections": [
+    "r1 critic:safety — alias append JSON array without uniqueness/race protection（真伤：已修——validate_merge FOR UPDATE 行锁 + 测试断言）",
+    "r2-a4 critic:safety — DELETE before UPDATE permanent data loss（与回滚测试矛盾）",
+    "r2-a5 critic:safety — FOR UPDATE long-held locks/deadlocks（毫秒级事务，推测）",
+    "r2-a6 critic:safety — soft-deleted rows not handled（摘录内 SQL 逐字含 deleted_at 过滤）",
+    "r2-a7 critic:safety/reproducibility — no self-merge validation/no target-merged check（校验与测试俱在）"
+  ]
+}
